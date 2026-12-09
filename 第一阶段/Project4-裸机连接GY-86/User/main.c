@@ -65,10 +65,10 @@ int main(void)
 	OLED_ShowString(3,1,"gz:");
 	OLED_ShowString(4,1,"P:");
 	OLED_ShowString(4,11,"mbar");
-
+	mpu = APP_MPU6050_Print();
     while (1)
     {
-		mpu = APP_MPU6050_Print();
+		
 		OLED_ShowFixed2(1,4,APP_ToHundredths(mpu.gx_out),4);
 		OLED_ShowFixed2(2,4,APP_ToHundredths(mpu.gy_out),4);
 		OLED_ShowFixed2(3,4,APP_ToHundredths(mpu.gz_out),4);

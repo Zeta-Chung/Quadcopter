@@ -1,56 +1,80 @@
 #include "TIM.h"
 /***/
-//@brief 初始化TIM2_CH1的50Hz PWM输出（PA0，单电机测试）
+//@brief 初始化TIM3_CH1到CH4的50Hz PWM输出
 /***/
-void APP_TIM2_PWMOutput_Init(void){
-	//初始化GPIOA和TIM2时钟
+void APP_TIM3_PWMOutput_Init(void){
+	//初始化GPIOA、GPIOB和TIM3时钟
+	RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN;
 	RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
-	RCC->APB1ENR |= RCC_APB1ENR_TIM2EN;
-	//--配置TIM2_CH1-4的引脚(配置PA0-3)--//
+	RCC->APB1ENR |= RCC_APB1ENR_TIM3EN;
+	//--配置TIM3_CH1-4的GPIO引脚(PA6/PA7/PB0/PB1)--//
 	//设置为复用模式
-	for(int i=0;i<4;i++){
-		GPIOA->MODER &= ~(3U << (i*2));
-		GPIOA->MODER |= (2U << (i*2));
+	for(int i=0;i<2;i++){
+		GPIOB->MODER &= ~(3U << (i*2));
+		GPIOB->MODER |= (2U << (i*2));
+		GPIOA->MODER &= ~(3U << ((i+6)*2));
+		GPIOA->MODER |= (2U << ((i+6)*2));
 	}
 	//设置为推挽输出
-	for(int i=0;i<4;i++){
-		GPIOA->OTYPER &= ~(1U << i);
+	for(int i=0;i<2;i++){
+		GPIOB->OTYPER &= ~(1U << i);
+		GPIOA->OTYPER &= ~(1U << (i+6));
 	}
 	//设置速度为50MHz
-	for(int i=0;i<4;i++){
-		GPIOA->OSPEEDR &= ~(3U << (i * 2));
-		GPIOA->OSPEEDR |=  (2U << (i * 2));
+	for(int i=0;i<2;i++){
+		GPIOB->OSPEEDR &= ~(3U << (i * 2));
+		GPIOB->OSPEEDR |=  (2U << (i * 2));
+		GPIOA->OSPEEDR &= ~(3U << ((i+6) * 2));
+		GPIOA->OSPEEDR |=  (2U << ((i+6) * 2));
 	}
 	//设置端口上拉
-	for(int i=0;i<4;i++){
-		GPIOA->PUPDR &= ~(3U << (i * 2));
-		GPIOA->PUPDR |= (1U << (i * 2));
+	for(int i=0;i<2;i++){
+		GPIOB->PUPDR &= ~(3U << (i * 2));
+		GPIOB->PUPDR |= (1U << (i * 2));
+		GPIOA->PUPDR &= ~(3U << ((i+6) * 2));
+		GPIOA->PUPDR |= (1U << ((i+6) * 2));
 	}
-	//设置AF1复用映射
-	for(int i=0;i<4;i++){
-		GPIOA->AFR[0] &= ~(0xFU << (i*4));
-		GPIOA->AFR[0] |= (1U << (i*4));
+	//设置AF2复用映射
+	for(int i=0;i<2;i++){
+		GPIOB->AFR[0] &= ~(0xFU << (i*4));
+		GPIOB->AFR[0] |= (2U << (i*4));
+		GPIOA->AFR[0] &= ~(0xFU << ((i+6)*4));
+		GPIOA->AFR[0] |= (2U << ((i+6)*4));
 	}
-	//--配置TIM2时基--//
+	
+	//--配置TIM3时基--//
 	//设置频率为50Hz
-	TIM2->PSC = 84-1;
-	TIM2->ARR = 20000-1;
+	TIM3->PSC = 84-1;
+	TIM3->ARR = 20000-1;
 	//使计数从0开始
-	TIM2->CNT = 0;
+	TIM3->CNT = 0;
 	//设置PWM初始脉宽为1000μs
-	TIM2->CCR1 = 1000;
+	TIM3->CCR1 = 1000;
+	TIM3->CCR2 = 1000;
+	TIM3->CCR3 = 1000;
+	TIM3->CCR4 = 1000;
 	
-	//--配置PWM1模式--//
-	TIM2->CCMR1 &= ~(TIM_CCMR1_CC1S | TIM_CCMR1_OC1M);
-	TIM2->CCMR1 |= (6U << 4) | TIM_CCMR1_OC1PE;
-	//使能输出模式
-	TIM2->CCER &= ~(TIM_CCER_CC1P | TIM_CCER_CC1NP |
-	                TIM_CCER_CC2E | TIM_CCER_CC3E | TIM_CCER_CC4E);
-	TIM2->EGR = TIM_EGR_UG; //立即装载预分频和预装载值
-	TIM2->CCER |= TIM_CCER_CC1E;
+	//--配置PWM模式--//
+	//配置预装载和PWM1模式
+	TIM3->CCMR1 &= ~(TIM_CCMR1_CC1S | TIM_CCMR1_OC1M | TIM_CCMR1_CC2S | TIM_CCMR1_OC2M);
+	TIM3->CCMR2 &= ~(TIM_CCMR2_CC3S | TIM_CCMR2_OC3M | TIM_CCMR2_CC4S | TIM_CCMR2_OC4M);
+	TIM3->CCMR1 |= TIM_CCMR1_OC1M_1|TIM_CCMR1_OC1M_2|TIM_CCMR1_OC1PE
+	               |TIM_CCMR1_OC2M_1|TIM_CCMR1_OC2M_2|TIM_CCMR1_OC2PE;
+	TIM3->CCMR2 |= TIM_CCMR2_OC3M_1|TIM_CCMR2_OC3M_2|TIM_CCMR2_OC3PE
+	               |TIM_CCMR2_OC4M_1|TIM_CCMR2_OC4M_2|TIM_CCMR2_OC4PE;
 	
-	//--使能TIM2--//
-	TIM2->CR1 |= TIM_CR1_CEN;
+	//设置输出高电平有效, 清零CCxNP
+	TIM3->CCER &= ~(TIM_CCER_CC1P | TIM_CCER_CC1NP |
+	                TIM_CCER_CC2P | TIM_CCER_CC2NP |
+					TIM_CCER_CC3P | TIM_CCER_CC3NP |
+					TIM_CCER_CC4P | TIM_CCER_CC4NP); 
+    //重新初始化计数器
+	TIM3->EGR = TIM_EGR_UG;
+    //使能输出通道	
+	TIM3->CCER |= TIM_CCER_CC1E|TIM_CCER_CC2E|TIM_CCER_CC3E|TIM_CCER_CC4E;
+	
+	//--使能TIM3--//
+	TIM3->CR1 |= TIM_CR1_CEN;
 }
 
 /***/

@@ -110,7 +110,7 @@ uint8_t APP_HMC5883L_Update(void)
 	//读取原始数据
 	SI2C_ReadReg(&hi2c_gy86,0x1E,0x03,data,6);
 	int16_t Bx_raw = (int16_t)((data[0]<<8)+data[1]);
-	int16_t By_raw = (int16_t)((data[2]<<8)+data[2]);
+	int16_t By_raw = (int16_t)((data[2]<<8)+data[3]);
 	int16_t Bz_raw = (int16_t)((data[4]<<8)+data[5]);
 	if(Bx_raw == -4096 || By_raw == -4096 || Bz_raw == -4096)
 		return 1;

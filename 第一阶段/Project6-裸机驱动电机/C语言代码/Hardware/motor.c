@@ -4,7 +4,7 @@
 //@brief 设置舵机初始化
 /***/
 void APP_Motor_Init(void){
-	APP_TIM2_PWMOutput_Init();
+	APP_TIM3_PWMOutput_Init();
 }
 
 /***/
@@ -19,16 +19,16 @@ void APP_Motor_SetPulse(uint8_t id,uint16_t pulse){
 	//向相应寄存器写入新脉宽
 	switch(id){
 		case 1:
-			TIM2->CCR1 = pulse;
+			TIM3->CCR1 = pulse;
 			break;
 		case 2:
-			TIM2->CCR2 = pulse;
+			TIM3->CCR2 = pulse;
 			break;
 		case 3:
-			TIM2->CCR3 = pulse;
+			TIM3->CCR3 = pulse;
 			break;
 		case 4:
-			TIM2->CCR4 = pulse;
+			TIM3->CCR4 = pulse;
 			break;
 		default:
 			break;
