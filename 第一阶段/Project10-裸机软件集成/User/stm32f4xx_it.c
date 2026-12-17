@@ -23,7 +23,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f4xx_it.h"
 #include "main.h"
-
+#include "usart.h"
 /** @addtogroup Template_Project
   * @{
   */
@@ -33,8 +33,11 @@
 /* Private macro -------------------------------------------------------------*/
 /* Private variables ---------------------------------------------------------*/
 volatile uint32_t g_ms_ticks = 0; //SysTick 毫秒计数
-volatile uint8_t usart6_idle = 0; //usart空闲状态
+volatile uint8_t usart6_idle = 0; //usart6空闲状态
 volatile uint16_t usart6_ndtr = 0;//记录中断时NDTR的值
+volatile uint8_t usart_rx_ring[USART_RINGSIZE];//存储输入数据的环形缓冲区
+volatile uint8_t usart_rx_write = 0;//写数据的索引
+volatile uint8_t usart_rx_read = 0;//读数据的索引
 /* Private function prototypes -----------------------------------------------*/
 /* Private functions ---------------------------------------------------------*/
 
@@ -156,17 +159,39 @@ void SysTick_Handler(void)
 /*void PPP_IRQHandler(void)
 {
 }*/
+
 /**
-  @brief 
-  @param 
+  @brief USART6的中断处理函数
   */
 void USART6_IRQHandler(void){
 	if(USART6->SR & USART_SR_IDLE){
-		uint8_t tmp = USART6->DR;
+		(void)USART6->DR;
 		usart6_ndtr = DMA2_Stream1->NDTR;
 		usart6_idle = 1;
 	}
+	if(USART6->SR&(USART_SR_ORE|USART_SR_FE|USART_SR_NE)){
+		(void)USART6->SR;
+		(void)USART6->DR;
+	}
 }
+
+/**
+  @brief USART1的中断处理函数
+  */
+void USART1_IRQHandler(void){
+	if(USART1->SR & USART_SR_RXNE){
+		uint8_t tmp = USART1->DR;
+		uint8_t next = (usart_rx_write+1)%USART_RINGSIZE;
+		if(next==usart_rx_read)  return;//判断缓冲区是否写满
+		usart_rx_ring[usart_rx_write] = tmp;
+		usart_rx_write = next;
+	}
+	if(USART1->SR&(USART_SR_ORE|USART_SR_FE|USART_SR_NE)){
+		(void)USART1->SR;
+		(void)USART1->DR;
+	}
+}
+
 
 /**
   * @}

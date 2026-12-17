@@ -20,7 +20,8 @@
 #include "main.h"
 #include "motor.h"
 #include "receiver.h"
-
+#include "Bluetooth.h"
+#include "GY-86.h"
 /* Private typedef -----------------------------------------------------------*/
 /* Private define ------------------------------------------------------------*/
 /* Private macro -------------------------------------------------------------*/
@@ -44,8 +45,11 @@ int main(void)
     /* 配置 SysTick 每 1ms 产生一次中断（返回 0 表示成功），为 Delay() 提供时基 */
     SysTick_Config(SystemCoreClock / 1000U);
 	
+	APP_GY86_Init();
     APP_Motor_Init(); 
     APP_Receiver_Init();
+	APP_BlueTooth_Init();
+	APP_USART_WriteByte(USART1, 111);
     while (1)
     {
 		APP_Receiver_Process();
@@ -53,6 +57,9 @@ int main(void)
 			APP_Motor_SetPulse(1, APP_Receiver_GetThrottle());
 		else
 			APP_Motor_SetPulse(1, 1000U);
+		
+		APP_GY86_Process();
+		APP_BlueTooth_Process();
     }
 }
 

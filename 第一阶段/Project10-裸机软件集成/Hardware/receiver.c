@@ -33,11 +33,11 @@ void APP_Receiver_Process(void){
 	if(usart6_idle == 0){
 		return;
 	}
+	//清零状态位
+	usart6_idle = 0;
 	//计算下次将写入的位置
 	uint8_t tmp = usart6_ndtr;
 	DMAWrite = (RECEIVER_DMACACHE- tmp)%RECEIVER_DMACACHE;
-	//清零状态位
-	usart6_idle = 0;
 	//循环读取字节
 	while(DMARead != DMAWrite){
 		uint8_t data = receiverdma[DMARead];

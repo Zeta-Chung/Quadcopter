@@ -1,10 +1,14 @@
-#include "USART.h"
+#include "usart.h"
 
-char usart_cmd_line[64];           //存储读出的一条含转义字符的命令
+char usart_cmd_line[USART_CMDSIZE];           //存储读出的一条含转义字符的命令
 uint8_t usart_cmd_len = 0;          //一条命令的长度
-volatile uint8_t usart_rx_ring[USART_RINGSIZE];//存储输入数据的环形缓冲区
-volatile uint8_t usart_rx_write;//写数据的索引
-volatile uint8_t usart_rx_read;//读数据的索引
+typedef enum{
+	USART_CMD_IDLE, 
+	USART_CMD_RECEIVING, 
+	USART_CMD_DISCARD
+}USART_CmdState;//蓝牙接收的状态变量
+static USART_CmdState cmd_state = USART_CMD_IDLE;
+
 /////
 //@brief 初始化USART外设
 //@param USARTx - 需要初始化的USART外设
@@ -40,6 +44,8 @@ void APP_USART_Init(USART_TypeDef* USARTx){
 		USARTx->CR3 &= ~(USART_CR3_RTSE | USART_CR3_CTSE);
 		//PCLK2为84MHz，由公式设置9600波特率
 		USARTx->BRR = 0x222E;
+		//--开启USART1的中断源--//
+		USARTx->CR1 |= USART_CR1_RXNEIE;
 	}
 	else if(USARTx == USART2){
 		//使能时钟
@@ -107,17 +113,47 @@ void APP_USART_Init(USART_TypeDef* USARTx){
 //---//
 void APP_USART_NVICInit(USART_TypeDef *USARTx){
 	if(USARTx == USART6){
-		NVIC->IP[USART6_IRQn] = 2<<4;//设置抢占优先级2，子优先级0
+		NVIC->IP[USART6_IRQn] = 2<<4;//设置抢占优先级2
 		NVIC->ISER[2] |= 1<<7;       //使能USART6中断
 	}
-	
+	if(USARTx == USART1){
+		NVIC->IP[USART1_IRQn] = 3<<4;//设置抢占优先级3
+		NVIC->ISER[1] |= 1<<5;
+	}
+}
+//---//
+//@brief USART发送单字节数据
+//@param USARTx - 发送数据的USART编号
+//@param data - 发送的数据
+//--//
+void APP_USART_WriteByte(USART_TypeDef* USARTx,uint8_t data){
+	while(!(USARTx->SR & USART_SR_TXE));
+	USARTx->DR = data;
+}
+//---//
+//@brief USART发送多字节数据
+//@param USARTx - 发送数据的USART编号
+//@param data - 发送数据缓冲区的指针
+void APP_USART_WriteString(USART_TypeDef *USARTx, uint8_t* data){
+	while(*data != '\0'){
+		APP_USART_WriteByte(USARTx, *data);
+		data++;
+	}
+}
+//---//
+//@brief USART接收单字节
+//@param USARTx - 接收数据的USART编号
+//---//
+void APP_USART_ReadByte(USART_TypeDef* USARTx, uint8_t* data){
+	while(!(USARTx->SR & USART_SR_RXNE));
+	*data = (uint8_t)USARTx->DR;
 }
 /////
 //@brief USART处理读到的指令信息
 //@param cmd - 命令字符串
-//@param size - 命令长度
-//@retval 0 - 读取到有效信息
-//@retval 1 - 读取信息为空 
+//@param size - 命令字符串最大长度
+//@retval 0 - 读取到有效完整命令
+//@retval 1 - 读取指令不完整或为空
 /////
 uint8_t APP_USART_GetCommand(uint8_t *cmd, uint8_t size)
 {
@@ -125,24 +161,50 @@ uint8_t APP_USART_GetCommand(uint8_t *cmd, uint8_t size)
 	{	
 		//读取命令
 		uint8_t c = usart_rx_ring[usart_rx_read];
-		usart_rx_read = (uint16_t)((usart_rx_read + 1) % 64);
-		//到命令末尾时
-		if(c == '\r' || c == '\n')
-		{
-			if(usart_cmd_len > 0)
-			{
-				uint8_t i;
-				for(i = 0; i < usart_cmd_len && i < size - 1; i++)
-					cmd[i] = usart_cmd_line[i];
-				cmd[i] = '\0';
-				usart_cmd_len = 0;
-				return 0;
-			}
-		}
-		//未到末尾且未超出最大长度时
-		else if(usart_cmd_len <USART_RINGSIZE - 1)
-		{
-			usart_cmd_line[usart_cmd_len++] = c;
+		usart_rx_read = (uint16_t)((usart_rx_read + 1) % USART_RINGSIZE);
+		switch(cmd_state){
+			case USART_CMD_IDLE:
+				if(c != '\r'&&c != '\n')
+				{
+					usart_cmd_len = 0;
+					usart_cmd_line[usart_cmd_len++]=c;
+					cmd_state = USART_CMD_RECEIVING;
+				}
+				break;
+			case USART_CMD_RECEIVING:
+				//到末尾时
+				if(c == '\r' || c == '\n')
+				{
+					if(usart_cmd_len > 0)//将缓冲区写入命令
+					{
+						uint8_t i;
+						for(i = 0; i < usart_cmd_len && i < size - 1; i++)
+							cmd[i] = usart_cmd_line[i];
+						cmd[i] = '\0';
+						usart_cmd_len = 0;
+						cmd_state = USART_CMD_IDLE;
+						return 0;
+					}
+				}
+				//未到末尾且未超出最大长度时
+				else if(usart_cmd_len <USART_CMDSIZE - 1)
+				{
+					usart_cmd_line[usart_cmd_len++] = c;
+				}
+				//其余出错情况
+				else
+				{
+					usart_cmd_len = 0;
+					cmd_state = USART_CMD_DISCARD;
+				}
+				break;
+			case USART_CMD_DISCARD:
+				if(c == '\r' || c == '\n')
+				{
+					usart_cmd_len = 0;
+					cmd_state = USART_CMD_IDLE;
+				}
+				break;
 		}
 	}
 	return 1;

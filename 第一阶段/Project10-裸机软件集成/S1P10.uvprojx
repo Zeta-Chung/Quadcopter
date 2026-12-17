@@ -465,6 +465,26 @@
               <FileType>5</FileType>
               <FilePath>.\hardware\receiver.h</FilePath>
             </File>
+            <File>
+              <FileName>Bluetooth.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\Bluetooth.c</FilePath>
+            </File>
+            <File>
+              <FileName>Bluetooth.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardware\Bluetooth.h</FilePath>
+            </File>
+            <File>
+              <FileName>GY-86.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\GY-86.c</FilePath>
+            </File>
+            <File>
+              <FileName>GY-86.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Hardware\GY-86.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -499,6 +519,16 @@
               <FileName>usart.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\system\usart.c</FilePath>
+            </File>
+            <File>
+              <FileName>SI2C.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\System\SI2C.c</FilePath>
+            </File>
+            <File>
+              <FileName>SI2C.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\System\SI2C.h</FilePath>
             </File>
           </Files>
         </Group>
