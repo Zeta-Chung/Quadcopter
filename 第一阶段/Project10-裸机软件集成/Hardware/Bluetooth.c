@@ -19,7 +19,16 @@ void APP_BlueTooth_Process(void){
 	uint8_t cmd[10];
 	if(APP_USART_GetCommand(cmd, sizeof(cmd))!=0) return;
 
-    if(strcmp((const char *)cmd, "ACC") == 0)//发送加速度
+    if(strcmp((const char *)cmd, "CLK") == 0)//电池冷启动时查询实际的PLL输入源
+    {
+        if((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL)
+            APP_USART_WriteString(USART1, (uint8_t *)"CLK,NO_PLL\r\n");
+        else if(RCC->PLLCFGR & RCC_PLLCFGR_PLLSRC)
+            APP_USART_WriteString(USART1, (uint8_t *)"CLK,HSE\r\n");
+        else
+            APP_USART_WriteString(USART1, (uint8_t *)"CLK,HSI\r\n");
+    }
+    else if(strcmp((const char *)cmd, "ACC") == 0)//发送加速度
     {
         SendAcc();
     }

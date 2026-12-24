@@ -4,8 +4,8 @@
   * @brief   STM32F401 工程模板主程序
   * @note    复制本模板做新项目时的注意事项：
   *          1. 时钟不需要在 main() 里配置：启动文件 startup_stm32f401xx.s 复位后
-  *             先调用 SystemInit()，本工程使用 ST-LINK 8MHz MCO 作为 HSE 输入并经 PLL 倍频，
-  *             系统主频 SystemCoreClock = 84MHz。
+  *             先调用 SystemInit()，优先使用 ST-LINK 8MHz MCO，HSE 超时改用内部 16MHz HSI。
+  *             两种时钟源均通过 PLL 配置为 84MHz。
   *          2. 本文件只保留一个可直接使用的毫秒延时 Delay()；外设驱动请放到
   *             System / Hardware 分组中，不要写在 main.c 里，方便整包复用。
   *          3. 当前按 NUCLEO-F401RE MB1136 C-04 的原厂时钟接法配置：8MHz HSE 旁路。
@@ -37,11 +37,16 @@ typedef enum{
 /* 毫秒倒计时：由 SysTick 中断每 1ms 减 1，主循环轮询其值。
    必须 volatile（防止编译优化掉轮询）；上电初值由启动代码清零，不必显式赋值 */
 static volatile uint32_t uwTimingDelay;
-volatile uint8_t status = 0;//各硬件初始化状态变量, 0正常, 1错误
-static motor_state mo_state = MOTOR_WAIT_SIGNAL;//系统运行状态变量
-volatile uint16_t target_pulse = THROTTLE_MIN_PULSE;//电机目标输出脉宽（us）
-static uint32_t low_start_ms = 0U;//低油门连续计时起点
-static uint8_t low_seen = 0U;//是否已开始低油门计时,0未开始，1计时中
+//各硬件初始化状态变量, 0正常, 1错误
+volatile uint8_t status = 0;
+//系统运行状态变量
+static motor_state mo_state = MOTOR_WAIT_SIGNAL;
+//电机目标输出脉宽（us）
+volatile uint16_t target_pulse = THROTTLE_MIN_PULSE;
+//低油门连续计时起点
+static uint32_t low_start_ms = 0U;
+//是否已开始低油门计时,0未开始，1计时中
+static uint8_t low_seen = 0U;
 /* Private function prototypes -----------------------------------------------*/
 /* 对外接口 Delay() / TimingDelay_Decrement() 已声明在 main.h 中 */
 /* Private functions ---------------------------------------------------------*/
@@ -118,6 +123,7 @@ static void UpdateSystemState(void)
   */
 int main(void)
 {
+    SystemCoreClockUpdate();
     /* 配置 SysTick 每 1ms 产生一次中断（返回 0 表示成功），为 Delay() 提供时基 */
     SysTick_Config(SystemCoreClock / 1000U);
 	
@@ -131,7 +137,7 @@ int main(void)
 		APP_BlueTooth_Process();
 		APP_Receiver_Process();
 		UpdateSystemState();
-		APP_Motor_SetPulse(1, target_pulse);
+		APP_Motor_SetAllPulse(target_pulse, target_pulse, target_pulse, target_pulse);
     }
 }
 

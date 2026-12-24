@@ -91,7 +91,9 @@ uint16_t APP_Receiver_GetThrottle(void){
   @brief 将油门测量的原始值转换为输出值
   */
 static void throttle_transform(void){
+	//计算得原始油门输出为200-1800, 映射到PWM输出的1000-2000
+	throttle_out = 1000 + ((throttle_raw-200)*5)/(8);
+	//控制边界条件
 	if(throttle_out>2000) throttle_out=2000;
 	if(throttle_out<1000) throttle_out=1000;
-	//预备将throttle_raw转换成throttle_out
 }
