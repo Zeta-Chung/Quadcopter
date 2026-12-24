@@ -23,11 +23,12 @@
 #include "Bluetooth.h"
 #include "GY-86.h"
 /* Private typedef -----------------------------------------------------------*/
+//--电机的三种状态--//
 typedef enum{
 	MOTOR_WAIT_SIGNAL, //等待接收机信号/初始化状态
 	MOTOR_RUNNING,     //正常运行状态
 	MOTOR_FAILSAFE     //错误处理状态
-}motor_state;//电机的三种状态
+}motor_state;
 /* Private define ------------------------------------------------------------*/
 #define THROTTLE_ARM_MAX_PULSE  1050U   //允许解锁的油门阈值
 #define ARM_HOLD_TIME_MS        500U    //低油门连续保持满500ms才解锁
@@ -82,7 +83,7 @@ static void UpdateSystemState(void)
 	
     switch (mo_state)
     {	
-		//上电初始态与失控保护态共用解锁逻辑
+		//上电初始态与失控保护态共用同一个解锁逻辑
         case MOTOR_WAIT_SIGNAL:
         case MOTOR_FAILSAFE:
             if (IsThrottleLowStable(valid) != 0)
