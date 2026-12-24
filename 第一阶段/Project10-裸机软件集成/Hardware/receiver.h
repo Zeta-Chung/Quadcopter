@@ -3,7 +3,7 @@
 #include "dma.h"
 #include "usart.h"
 
-#define RECEIVER_DMACACHE 64
+#define RECEIVER_DMACACHE 256
 #define SBUS_SIZE 25
 extern volatile uint8_t status;
 extern volatile uint8_t usart6_idle;
