@@ -47,7 +47,7 @@ static uint8_t low_seen = 0U;//是否已开始低油门计时,0未开始，1计�
 /* Private functions ---------------------------------------------------------*/
 /**
   * @brief  判断解锁条件是否稳定成立（硬件正常,接收机有效,油门<=1050us持续500ms）
-  * @param  valid - 接收机信号有效标志（0 无效，1 有效）
+  * @param  valid - 接收机信号有效标志（0无效，1有效）
   * @retval 1 - 满足解锁条件；0 - 不满足解锁条件
   */
 static uint8_t IsThrottleLowStable(uint8_t valid)
